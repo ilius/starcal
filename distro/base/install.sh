@@ -142,13 +142,6 @@ if [ -z "$pyCmd" ]; then
 		exit 1
 	fi
 fi
-if command -v "$pyCmd" &&
-	"$pyCmd" -c 'import sys;exit((3, 12) <= sys.version_info < (3, 15))'; then
-	pyVer=$("$pyCmd" --version)
-	printf "\e[31mWarning: %s is not officially supported.\e[m\n" "$pyVer" >&2
-	printf "\e[31mPress Enter to continue anyway.\e[m\n" >&2
-	read -r
-fi
 
 echo "Using $pyCmd"
 version=$(getVersion)
@@ -272,6 +265,7 @@ fi
 
 echo "#!/usr/bin/env bash
 export PYTHONPYCACHEPREFIX=~/.cache/python
+export GDK_BACKEND=x11
 $pyCmd $runDirStr/scal3/ui_gtk/starcal-main.py \"\$@\"" >"${targetPrefix}/bin/$pkgName"
 chmod 755 "${targetPrefix}/bin/$pkgName"
 
