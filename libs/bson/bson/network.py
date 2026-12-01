@@ -1,7 +1,8 @@
 #!/usr/bin/env python
-from struct import unpack
+# mypy: ignore-errors
 
-from six import BytesIO, b
+from io import BytesIO
+from struct import unpack
 
 from . import dumps, loads
 
@@ -56,7 +57,7 @@ def recvbytes(self, bytes_needed, sock_buf = None):
         part_count = len(chunk)
 
         if type(chunk) == str:
-            chunk = b(chunk)
+            chunk = chunk.encode()
 
         if part_count < 1:
             return None

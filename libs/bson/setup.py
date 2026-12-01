@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# mypy: ignore-errors
 # vim: set fileencoding=utf8 shiftwidth=4 tabstop=4 textwidth=80 foldmethod=marker :
 # Copyright (c) 2010, Kou Man Tong. All rights reserved.
 # Copyright (c) 2015, Ayun Park. All rights reserved.
@@ -27,7 +28,7 @@ setup(
     name="bson",
     version="0.5.6",
     packages=["bson"],
-    install_requires=["python-dateutil>=2.4.0", "six>=1.9.0"],
+    install_requires=["python-dateutil>=2.4.0"],
     author="Ayun Park",
     author_email="iamparkayun@gmail.com",
     description="BSON codec for Python",
