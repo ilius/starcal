@@ -385,6 +385,7 @@ def main() -> int | None:
 		cleanup(join(targetCodeDir, "google-api-python-client/.git"))
 		cleanup(join(targetCodeDir, "google-api-python-client/.hg"))
 		cleanup(join(targetCodeDir, "screenshots"))
+		cleanup(join(targetCodeDir, "scripts", "iran-yearly"))
 		return None
 		# for EXP in '.hidden' '*~' '*.pyc' '*.pyo' '*.tar.xz' '*.tar.gz' '*.deb' \
 		# 	'*.rpm' '*.spec':
