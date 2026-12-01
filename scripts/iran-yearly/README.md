@@ -23,6 +23,9 @@ The output JSON contains:
 
 - `sourcePdf`: the PDF file name
 - `hijri_months`: a mapping like `"1448/11": 30`
+- `year_moment`: the normalized `لحظهٔ تحویل سال` text keyed by its Jalali date,
+  for example `"1405/12/29"`. The format follows the existing entries in
+  `plugins/iran-jalali-data.txt`.
 - `table`: one entry per day with:
   - `page`
   - `jalali`, `gregorian`, and `hijri` dates as `YYYY/MM/DD` strings
@@ -77,6 +80,60 @@ Limitation: years embedded inside event descriptions still come from the corrupt
 text layer and are not repaired. Correcting those would require OCR or a PDF with a
 valid text layer.
 
+## Day 30 entries in 29-day months
+
+Some plugin entries use day 30 even though a month may have only 29 days, for example:
+
+```text
+02/30	شهادت حضرت امام رضا(ع)(۲۰۳ ه‍.ق)
+```
+
+The Iranian plugins use `lastDayMerge: true`, so day 30 is merged into day 29 when the
+month has only 29 days. The event therefore appears on day 29 in those years. The same
+applies to similar day-30 entries in other 29-day months.
+
+
+## Comparing with the plugins
+
+After generating a new `Calendar-YYYY.json`, compare it with the official Iranian
+plugin data:
+
+```sh
+python3 scripts/iran-yearly/3-compare-plugins.py 1406
+```
+
+If no year is given, the script uses the newest `Calendar-YYYY.json` in this directory:
+
+```sh
+python3 scripts/iran-yearly/3-compare-plugins.py
+```
+
+The script reads `plugins/iran-jalali-data.txt`, `plugins/iran-hijri-data.txt`, and
+`plugins/iran-gregorian-data.txt`, ignores small author-side corrections, and prints
+only the remaining mismatches. Each event is annotated with the first year it appears
+in the available `Calendar-YYYY.json` files.
+
+To save the report to a file:
+
+```sh
+python3 scripts/iran-yearly/3-compare-plugins.py 1406 -o comparison.md
+```
+
+Comparison reports are generated on demand; `comparison.md` is not kept in the
+repository.
+
+
+## Intentional comparison difference
+
+The remaining mismatch reported for `1406/06/02` is intentional:
+
+- PDF: `شهادت سید علی اندرزگو (۱۹ رمضان - ۱۳۵۷ هـ ش)`
+- Plugin: `شهادت سید علی اندرزگو(۲ شهریور ۱۳۵۷ ه‍.ش و ۱۹ رمضان ۱۳۹۸ ه‍.ق)`
+
+The PDF text mixes a lunar day with a solar year (`۱۹ رمضان - ۱۳۵۷ هـ ش`), which is
+misleading and vague. The plugin keeps the precise solar and lunar dates instead.
+
+
 ## Generated files
 
 The directory contains generated JSON files such as:
@@ -89,5 +146,3 @@ The directory contains generated JSON files such as:
 - `Calendar-1405.json`
 - `Calendar-1406.json`
 
-`comparison.md` contains the day-by-day comparison of `Calendar-1406.json` against the
-Iranian event plugins.

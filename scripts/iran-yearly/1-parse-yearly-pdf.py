@@ -80,7 +80,16 @@ DIGITS = str.maketrans(
 	"٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹",
 	"01234567890123456789",
 )
+PERSIAN_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 ASSUMED_UNKNOWN_MONTH_LENGTH = 29
+HIJRI_MONTH_DISPLAY = {
+	"ربیعالاول": "ربیع‌الاول",
+	"ربیعالثانی": "ربیع‌الثانی",
+	"جمادیالاولی": "جمادی‌الاولی",
+	"جمادیالثانیه": "جمادی‌الثانیه",
+	"ذیالقعده": "ذی‌القعده",
+	"ذیالحجه": "ذی‌الحجه",
+}
 
 
 @dataclass(frozen=True)
@@ -336,6 +345,23 @@ def resolve_month(
 	raise ValueError(f"Could not parse {label}: {tokens[index : index + 4]}")
 
 
+def merge_unbalanced_events(events: list[str]) -> list[str]:
+	"""Join event fragments until their parentheses are balanced."""
+	merged: list[str] = []
+	pending: list[str] = []
+	depth = 0
+	for event in events:
+		pending.append(event)
+		depth += event.count("(") - event.count(")")
+		if depth <= 0:
+			merged.append(" ".join(pending))
+			pending = []
+			depth = 0
+	if pending:
+		merged.append(" ".join(pending))
+	return merged
+
+
 def parse_row(
 	words: list[Word],
 	previous: ResolvedFields | None,
@@ -437,6 +463,7 @@ def parse_row(
 	event = " ".join(current_event).strip()
 	if event:
 		events.append(fix_event_text(event))
+	events = merge_unbalanced_events(events)
 
 	return TableRow(
 		page=page,
@@ -514,6 +541,39 @@ def repair_corrupted_dates(
 	return repaired
 
 
+def fix_line_wrap_artifacts(rows: list[TableRow]) -> list[TableRow]:
+	"""Fix known event text split across two rows by PDF line wrapping."""
+	fixed: list[TableRow] = []
+	for row in rows:
+		events = list(row.events)
+		if (
+			fixed
+			and events
+			and events[0].startswith("آمریکایی - صهیونی")
+			and fixed[-1].events
+			and fixed[-1].events[-1].endswith("در تجاوز")
+		):
+			previous = fixed[-1]
+			fixed[-1] = replace(
+				previous,
+				events=[
+					*fixed[-1].events[:-1],
+					f"{fixed[-1].events[-1]} {events.pop(0)}",
+				],
+			)
+		new_events = []
+		for event in events:
+			marker = " روز بعثت مردم ایران"
+			if event.startswith("روز حماسهٔ دفاع از ایران") and marker in event:
+				prefix, suffix = event.split(marker, 1)
+				new_events.append(prefix.strip())
+				new_events.append(f"روز بعثت مردم ایران{suffix}".strip())
+			else:
+				new_events.append(event)
+		fixed.append(replace(row, events=new_events))
+	return fixed
+
+
 def extract_table(pdf_path: Path, jalali_year: int) -> list[TableRow]:
 	"""Extract the whole calendar table from the dated PDF pages."""
 	rows = []
@@ -567,7 +627,7 @@ def extract_table(pdf_path: Path, jalali_year: int) -> list[TableRow]:
 			hijri_start_year,
 			hijri_start_day,
 		)
-	return rows
+	return fix_line_wrap_artifacts(rows)
 
 
 def date_string(
@@ -608,16 +668,81 @@ def table_row_to_dict(row: TableRow) -> dict[str, object]:
 	}
 
 
+def extract_year_moment(layout_text: str) -> dict[str, str]:
+	"""Extract the normalized year-turn moment from the PDF title pages."""
+	lines = [normalize_text(line) for line in layout_text.splitlines()]
+	target_year: int | None = None
+	time_match: tuple[str, str, str, str, str, str, str] | None = None
+	date_match: tuple[str, str, str, str, str, str] | None = None
+	for line in lines[:40]:
+		text = line.replace("ي", "ی").replace("ك", "ک").translate(DIGITS)
+		if target_year is None:
+			match = re.search(r"تحویل\s*سال\s*([0-9]{4})", text)
+			if match:
+				target_year = int(match.group(1))
+		if time_match is None:
+			match = re.search(
+				r"ساعت\s*([0-9]+)\s*و\s*([0-9]+)\s*دقیقه\s*و\s*([0-9]+)"
+				r"\s*ثانیه\s*روز\s*(\S+)\s*([0-9]+)\s*(\S+)\s*([0-9]{4})",
+				text,
+			)
+			if match:
+				time_match = match.groups()  # type: ignore[assignment]
+			else:
+				match = re.search(
+					r"([0-9]+)\s*دقیقه\s*و\s*([0-9]+)\s*ثانیه\s*بامداد"
+					r"\s*روز\s*(\S+)\s*([0-9]+)\s*(\S+)\s*([0-9]{4})",
+					text,
+				)
+				if match:
+					minute, second, weekday, jday, jmonth, jyear = match.groups()
+					time_match = ("0", minute, second, weekday, jday, jmonth, jyear)
+		if date_match is None:
+			match = re.search(
+				r"مطابق\s*([0-9]+)\s*(\S+)\s*([0-9]{4})\s*هجری\s*قمری"
+				r"\s*و\s*([0-9]+)\s*(\S+)\s*([0-9]{4})",
+				text,
+			)
+			if match:
+				date_match = match.groups()  # type: ignore[assignment]
+		if target_year is not None and time_match and date_match:
+			break
+	if target_year is None or time_match is None or date_match is None:
+		return {}
+	hour, minute, second, weekday_text, jday_text, jmonth_text, jyear_text = time_match
+	hday_text, hmonth_text, hyear_text, gday_text, gmonth_text, gyear_text = date_match
+	weekday = WEEKDAY_LOOKUP.get(normalize_key(weekday_text))
+	jmonth = JALALI_LOOKUP.get(normalize_key(jmonth_text))
+	hmonth = HIJRI_LOOKUP.get(normalize_key(hmonth_text))
+	gmonth = GREGORIAN_LOOKUP.get(normalize_key(gmonth_text))
+	if weekday is None or jmonth is None or hmonth is None or gmonth is None:
+		return {}
+	jyear = int(jyear_text)
+	jday = int(jday_text)
+	month = JALALI_MONTH_NUMBERS[jmonth]
+	key = f"{jyear}/{month:02d}/{jday:02d}"
+	text = (
+		f"لحظهٔ تحویل سال {target_year} هجری شمسی به ساعت رسمی "
+		f"جمهوری اسلامی ایران: ساعت {hour} و {minute} دقیقه و {second} ثانیه "
+		f"روز {weekday} {jday} {jmonth} {jyear}، "
+		f"مطابق {hday_text} {HIJRI_MONTH_DISPLAY.get(hmonth, hmonth)} {hyear_text} "
+		f"و {gday_text} {gmonth} {gyear_text}"
+	).translate(PERSIAN_DIGITS)
+	return {key: text}
+
+
 def dump_data(
 	output_path: Path,
 	source_pdf: str,
 	hijri_months: dict[str, int],
 	table: list[TableRow],
+	year_moment: dict[str, str],
 ) -> None:
 	"""Write the extracted data as JSON."""
 	data = {
 		"sourcePdf": source_pdf,
 		"hijri_months": hijri_months,
+		"year_moment": year_moment,
 		"table": [table_row_to_dict(row) for row in table],
 	}
 	with output_path.open("w", encoding="utf-8") as file:
@@ -658,7 +783,8 @@ def main() -> None:
 	jalali_year = extract_jalali_year(layout_text)
 	table = extract_table(pdf_path, jalali_year)
 	hijri_months = build_months(table)
-	dump_data(output_path, pdf_path.name, hijri_months, table)
+	year_moment = extract_year_moment(layout_text)
+	dump_data(output_path, pdf_path.name, hijri_months, table, year_moment)
 	print(
 		f"Wrote {len(hijri_months)} Hijri months and {len(table)} table rows "
 		f"to {output_path}",
