@@ -345,7 +345,7 @@ def main() -> int | None:
 		file.write(
 			"[Desktop Entry]\n"
 			"Encoding=UTF-8\n"
-			f"Name=StarCalendar {version}\n"
+			"Name=StarCalendar\n"
 			"GenericName=StarCalendar\n"
 			"Comment=Full-featured Calendar Program\n"
 			"Comment[fa]=یک برنامهٔ پرقابلیت تقویم\n"

@@ -279,7 +279,7 @@ fi
 
 echo "[Desktop Entry]
 Encoding=UTF-8
-Name=StarCalendar $version
+Name=StarCalendar
 GenericName=StarCalendar
 Comment=Full-featured Calendar Program
 Comment[fa]=یک برنامهٔ پرقابلیت تقویم
