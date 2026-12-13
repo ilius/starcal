@@ -5,7 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from gi.repository import Gdk as gdk
+from gi.repository import GLib
 from gi.repository import Gtk as gtk
+
+from scal3.app_info import APP_NAME
 
 __all__ = [
 	"CursorType",
@@ -174,6 +177,8 @@ def connect_monitor_changes(callback: Any) -> None:
 
 
 def initialize_gtk(argv: list[str]) -> None:
+	GLib.set_prgname(APP_NAME)
+	gdk.set_program_class(APP_NAME)
 	gtk.init_check(argv)  # type: ignore[call-arg]
 
 
