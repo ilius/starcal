@@ -6,6 +6,8 @@ from typing import Any
 
 from scal3.ui_gtk import gtk
 
+from .base import ColumnBase
+
 __all__ = ["find_column_at"]
 
 
@@ -21,16 +23,19 @@ def find_column_at(
 	root: gtk.Widget,
 	items: list[Any],
 	event: Any,
-) -> tuple[Any, int, int] | None:
+) -> tuple[ColumnBase, int, int] | None:
 	column_window = event.get_window()
 
-	def find_item(candidates: list[Any]) -> Any | None:
+	def find_item(candidates: list[Any]) -> ColumnBase | None:
 		for item in candidates:
+			if not isinstance(item, ColumnBase):
+				continue
+			if not _contains(item.w, column_window):
+				continue
 			nested = find_item(getattr(item, "items", []))
 			if nested is not None:
 				return nested
-			if _contains(item.w, column_window):
-				return item
+			return item
 		return None
 
 	column = find_item(items)
