@@ -222,7 +222,8 @@ Icon=$iconName
 Type=Application
 Terminal=false
 Categories=GTK;Office;Calendar;Utility;
-StartupNotify=true" > "${shareDir}/applications/$pkgName.desktop"
+StartupNotify=true
+StartupWMClass=$pkgName" > "${shareDir}/applications/$pkgName.desktop"
 
 
 "$sourceDir/locale.d/install" "${targetPrefix}" ## FIXME

@@ -89,6 +89,7 @@ from scal3.ui_gtk import hijri as hijri_gtk
 from scal3.ui_gtk.mainwin_items import mainWinItemsDesc
 
 from gi.repository import Gio as gio
+from gi.repository import GLib
 
 
 ui.uiName = "gtk"
@@ -1603,6 +1604,8 @@ class MainWin(gtk.ApplicationWindow, ud.BaseCalObj):
 # core.COMMAND = sys.argv[0] ## OR __file__ ## ????????
 
 
+GLib.set_prgname(core.APP_NAME)
+gdk.set_program_class(core.APP_NAME)
 gtk.init_check(sys.argv)
 
 # from scal3.os_utils import openUrl

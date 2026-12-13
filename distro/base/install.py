@@ -295,7 +295,8 @@ def main() -> int | None:
 			"Type=Application\n"
 			"Terminal=false\n"
 			"Categories=GTK;Office;Calendar;Utility;\n"
-			"StartupNotify=true\n",
+			"StartupNotify=true\n"
+			f"StartupWMClass={pkgName}\n",
 		)
 
 	res = subprocess.call(
