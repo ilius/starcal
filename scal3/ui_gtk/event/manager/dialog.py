@@ -279,7 +279,7 @@ class EventManagerDialog(CalObjWidget):
 				self.multiSel.treeviewToggleSelected()
 				return True
 
-		elif kname in {"up", "down"}:
+		elif kname in {"up", "down"}:  # noqa: SIM102
 			if self.multiSelect and gevent.state & gdk.ModifierType.SHIFT_MASK > 0:
 				isDown = kname == "down"
 				self.multiSel.shiftUpDownPress(isDown)

@@ -557,12 +557,11 @@ class ActiveInactiveCalsOptionUI(OptionUI):
 			model, iter_ = selection.get_selected()
 			if iter_:
 				self.activateIndex(model.get_path(iter_).get_indices()[0])
-		elif action == "inactivate":
-			if len(self.activeTrees) > 1:
-				selection = self.inactiveTreev.get_selection()
-				model, iter_ = selection.get_selected()
-				if iter_:
-					self.inactivateIndex(model.get_path(iter_).get_indices()[0])
+		elif action == "inactivate" and len(self.activeTrees) > 1:
+			selection = self.inactiveTreev.get_selection()
+			model, iter_ = selection.get_selected()
+			if iter_:
+				self.inactivateIndex(model.get_path(iter_).get_indices()[0])
 
 	def getCurrentTreeview(self) -> gtk.TreeView | None:
 		action = self.toolbar.getLeftRightAction()
