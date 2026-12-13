@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """
 Ad-hoc troubleshooting for mypy protocol errors.
 
