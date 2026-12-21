@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from scal3 import cal_types
+from scal3 import cal_types, locale_man
 from scal3.cal_types import calTypes
 from scal3.locale_man import tr as _
 from scal3.ui_gtk import gtk, pack
@@ -31,11 +31,9 @@ class YearMonthDayBox(gtk.Box):
 			raise RuntimeError(f"cal type {self.calType!r} not found")
 		for i in range(12):
 			comboMonth.append_text(
-				_(
-					module.getMonthName(
-						i + 1,
-						None,  # year=None means all months
-					),
+				locale_man.getMonthName(
+					self.calType,
+					i + 1,
 				),
 			)
 		comboMonth.set_active(0)
@@ -68,7 +66,7 @@ class YearMonthDayBox(gtk.Box):
 		combo = self.comboMonth
 		combo.remove_all()
 		for i in range(12):
-			combo.append_text(_(module.getMonthName(i + 1)))
+			combo.append_text(locale_man.getMonthName(calType, i + 1))
 		self.spinD.set_range(1, module.maxMonthLen)
 		self.comboMonthConn = self.comboMonth.connect(
 			"changed",
